@@ -314,7 +314,9 @@ def test_run_pipeline_routes_configured_stages_and_gates(
         {
             "evaluate": {"provider": "ollama", "model": "evaluate-model"},
             "cover_letter": {"provider": "ollama", "model": "letter-model", "min_score": 80},
-            "cv_customise": {"provider": "ollama", "model": "cv-model", "min_score": 90},
+            "cv_customise": {
+                "provider": "ollama", "model": "cv-model", "min_score": 90, "enabled": True
+            },
         }
     )
     monkeypatch.setattr(main, "get_unprocessed_jobs", lambda: [
@@ -352,7 +354,9 @@ def test_cv_customisation_runs_on_its_own_gate_and_persists_output(
             return self.response
 
     config = main.PipelineConfig.from_mapping(
-        {"cv_customise": {"provider": "ollama", "model": "cv-model", "min_score": 60}}
+        {"cv_customise": {
+            "provider": "ollama", "model": "cv-model", "min_score": 60, "enabled": True
+        }}
     )
     monkeypatch.setattr(main, "get_unprocessed_jobs", lambda: [
         {"id": "job-301", "title": "Engineer", "company": "Acme", "description": "Build APIs"},
@@ -422,6 +426,55 @@ def test_main_missing_profiles_directory(tmp_path):
         with pytest.raises(SystemExit) as exc_info:
             main.main()
         assert exc_info.value.code == 1
+
+
+def test_main_serve_mode_starts_uvicorn(monkeypatch, sample_profile_dir):
+    fake_uvicorn = MagicMock()
+    fake_webapp = MagicMock()
+    fake_webapp.create_app.return_value = "app"
+    monkeypatch.setitem(sys.modules, "uvicorn", fake_uvicorn)
+    monkeypatch.setitem(sys.modules, "webapp", fake_webapp)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "main.py",
+            "serve",
+            "--profiles",
+            sample_profile_dir,
+            "--outdir",
+            "web-output",
+            "--port",
+            "8123",
+        ],
+    )
+
+    main.main()
+
+    fake_webapp.create_app.assert_called_once_with(
+        profiles_dir=sample_profile_dir,
+        output_dir="web-output",
+        config_path=None,
+    )
+    fake_uvicorn.run.assert_called_once_with(
+        "app", host="127.0.0.1", port=8123
+    )
+
+
+def test_main_run_alias_uses_normal_pipeline(monkeypatch, sample_profile_dir):
+    monkeypatch.setattr(main.os.path, "exists", lambda path: True)
+    monkeypatch.setattr(main, "init_db", MagicMock())
+    run_pipeline = MagicMock()
+    monkeypatch.setattr(main, "run_pipeline", run_pipeline)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["main.py", "run", "--profiles", sample_profile_dir, "--skip-scrape"],
+    )
+
+    main.main()
+
+    run_pipeline.assert_called_once()
 
 
 @patch("main.run_pipeline")

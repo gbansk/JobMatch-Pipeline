@@ -174,13 +174,18 @@ def run_pipeline(
     config = pipeline_config or PipelineConfig.from_mapping(
         {"evaluate": {"model": model}, "cover_letter": {"model": model}, "cv_customise": {"model": model}}
     )
+    active_stages = ("evaluate", "cover_letter") + (
+        ("cv_customise",)
+        if not legacy_mode and config.stages["cv_customise"].enabled
+        else ()
+    )
     clients = {} if legacy_mode else {
         stage: create_client(
             config.stages[stage],
             ollama_host=config.ollama_host,
             gemini_api_key=configured_gemini_key(),
         )
-        for stage in ("evaluate", "cover_letter", "cv_customise")
+        for stage in active_stages
     }
     print(f"📋 Found {len(pending_jobs)} unprocessed job(s) in queue.")
     print(f"📁 Loaded {len(profiles)} profile track(s): {[p['track'] for p in profiles]}\n")
@@ -245,7 +250,11 @@ def run_pipeline(
 
         selected_cv = best_profile["data"]
         cv_filename = ""
-        if not legacy_mode and should_run_stage("cv_customise", best_score, config):
+        if (
+            not legacy_mode
+            and config.stages["cv_customise"].enabled
+            and should_run_stage("cv_customise", best_score, config)
+        ):
             try:
                 selected_cv = customise_cv(
                     selected_cv, description, clients["cv_customise"], config.max_job_chars
@@ -297,6 +306,7 @@ def run_pipeline(
         update_job_status(job_db_id, status=status, score=best_score)
 
         evaluated_results.append({
+            "job_id": job_db_id,
             "company": company,
             "title": title,
             "location": location,
@@ -334,6 +344,35 @@ def run_pipeline(
 
 
 def main():
+    argv = sys.argv[1:]
+    if argv and argv[0] == "serve":
+        serve_parser = argparse.ArgumentParser(description="Run the local JobMatch web server.")
+        serve_parser.add_argument("--profiles", default="profiles")
+        serve_parser.add_argument("--outdir", default="output")
+        serve_parser.add_argument("--config", default=None)
+        serve_parser.add_argument("--host", default="127.0.0.1")
+        serve_parser.add_argument("--port", type=int, default=8000)
+        serve_args = serve_parser.parse_args(argv[1:])
+        try:
+            import uvicorn
+            from webapp import create_app
+        except ImportError as error:
+            serve_parser.error(
+                "Web mode requires fastapi and uvicorn. Install requirements.txt first."
+            )
+        uvicorn.run(
+            create_app(
+                profiles_dir=serve_args.profiles,
+                output_dir=serve_args.outdir,
+                config_path=serve_args.config,
+            ),
+            host=serve_args.host,
+            port=serve_args.port,
+        )
+        return
+    if argv and argv[0] == "run":
+        sys.argv = [sys.argv[0], *argv[1:]]
+
     parser = argparse.ArgumentParser(description="End-to-end Job Match Pipeline using SQLite database.")
     parser.add_argument(
         "-s", "--search", default="Software Engineer", help="Search query/title for scraper"
@@ -425,7 +464,7 @@ def main():
                 {
                     "evaluate": {"model": args.model},
                     "cover_letter": {"model": args.model},
-                    "cv_customise": {"model": args.model},
+                    "cv_customise": {"model": args.model, "enabled": False},
                 }
             )
         )

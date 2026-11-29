@@ -15,6 +15,11 @@ def test_stage_routes_to_configured_provider_and_model(stage):
     assert config.stages[stage].model == "qwen2.5:3b"
 
 
+def test_cv_customisation_is_disabled_by_default():
+    config = PipelineConfig.from_mapping({})
+    assert config.stages["cv_customise"].enabled is False
+
+
 def test_gemini_without_key_falls_back_to_ollama(caplog):
     with caplog.at_level(logging.WARNING):
         config = PipelineConfig.from_mapping(

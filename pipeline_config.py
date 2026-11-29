@@ -39,6 +39,7 @@ class StageConfig:
     provider: str = "ollama"
     model: str = DEFAULT_OLLAMA_MODEL
     min_score: float | None = None
+    enabled: bool = True
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,12 @@ class PipelineConfig:
 
     @classmethod
     def defaults(cls) -> "PipelineConfig":
-        return cls({stage: StageConfig() for stage in STAGES})
+        return cls(
+            {
+                stage: StageConfig(enabled=stage != "cv_customise")
+                for stage in STAGES
+            }
+        )
 
     @classmethod
     def from_mapping(
@@ -84,6 +90,9 @@ class PipelineConfig:
                     raise ConfigurationError(
                         f"min_score for stage '{stage}' must be numeric"
                     ) from exc
+            enabled = values.get("enabled", stage != "cv_customise")
+            if not isinstance(enabled, bool):
+                raise ConfigurationError(f"enabled for stage '{stage}' must be boolean")
             if provider == "gemini" and not api_key.strip():
                 LOGGER.warning(
                     "GEMINI_API_KEY is missing; stage '%s' is falling back to Ollama (%s).",
@@ -91,7 +100,7 @@ class PipelineConfig:
                     DEFAULT_OLLAMA_MODEL,
                 )
                 provider, model = "ollama", DEFAULT_OLLAMA_MODEL
-            stages[stage] = StageConfig(provider, model, min_score)
+            stages[stage] = StageConfig(provider, model, min_score, enabled)
         try:
             max_job_chars = int(raw.get("max_job_chars", 12000))
         except (TypeError, ValueError) as exc:

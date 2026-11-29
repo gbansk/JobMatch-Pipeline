@@ -259,9 +259,26 @@ Scrape LinkedIn for target roles, evaluate matches with Ollama, generate cover l
   python main.py -s "Software Engineer" -l "Melbourne, Australia" -n 15
   ```
 
+`python3 main.py` (or `python3 main.py run`) is the default, non-interactive workflow. CV customisation is opt-in and is not run for every matched role.
+
+### 2. Optional Web Mode for Explicit CV Customisation
+Start the local FastAPI interface when you want to customise a specific job from the generated report:
+
+```bash
+python3 main.py serve
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000), choose a job, and click **Customise CV**. The server writes the selected CV to `output/cvs/` and refreshes the report. It does not customise jobs automatically. Use `--profiles`, `--outdir`, `--config`, `--host`, and `--port` to override defaults, for example:
+
+```bash
+python3 main.py serve --outdir output --port 8000
+```
+
+Web mode is intended for local use only: it has no authentication and may expose report contents to anyone who can reach the bound host. Keep it bound to `127.0.0.1` unless you have added suitable network controls.
+
 ---
 
-### 2. Command Line Arguments & Switches
+### 3. Command Line Arguments & Switches
 
 | Argument | Short | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -290,7 +307,7 @@ python3 main.py --since-last --count 50
 
 ---
 
-### 3. Running Without Scraping
+### 4. Running Without Scraping
 To process pending jobs already saved in `jobs.db` without calling the LinkedIn scraper:
 
 * **Linux / macOS**:

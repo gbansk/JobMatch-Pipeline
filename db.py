@@ -136,6 +136,25 @@ def get_unprocessed_jobs() -> list[dict]:
     return [dict(row) for row in rows]
 
 
+def get_job(job_id: str) -> dict | None:
+    """Fetch one job, including its description, for interactive actions."""
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT job_id AS id, company, title, location, raw_url,
+               summary AS description, match_score, verdict
+        FROM job_listings
+        WHERE job_id = ?
+        """,
+        (job_id,),
+    )
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row is not None else None
+
+
 def update_job_status(job_id: str, status: str, score: float = None):
     """Updates evaluation verdict and match_score for a job record in job_listings."""
     conn = sqlite3.connect(DB_NAME)
