@@ -70,7 +70,7 @@ class _HTTPClient:
         for attempt in range(self.max_retries + 1):
             try:
                 response = self.session.post(url, headers=headers, json=payload, timeout=60)
-            except (requests.Timeout, requests.ConnectionError) as exc:
+            except requests.RequestException as exc:
                 if attempt >= self.max_retries:
                     raise LLMRequestError(f"LLM request failed after retries: {exc}") from exc
                 self._backoff(attempt)

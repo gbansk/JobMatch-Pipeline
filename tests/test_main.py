@@ -355,7 +355,8 @@ def test_cv_customisation_runs_on_its_own_gate_and_persists_output(
         {"cv_customise": {"provider": "ollama", "model": "cv-model", "min_score": 60}}
     )
     monkeypatch.setattr(main, "get_unprocessed_jobs", lambda: [
-        {"id": "job-301", "title": "Engineer", "company": "Acme", "description": "Build APIs"}
+        {"id": "job-301", "title": "Engineer", "company": "Acme", "description": "Build APIs"},
+        {"id": "job-302", "title": "Engineer", "company": "Acme", "description": "Build APIs"},
     ])
     monkeypatch.setattr(
         main,
@@ -376,9 +377,9 @@ def test_cv_customisation_runs_on_its_own_gate_and_persists_output(
         pipeline_config=config,
     )
 
-    cv_path = output_dir / "cvs" / "CustomCV_Acme_Engineer.json"
-    assert cv_path.exists()
-    assert json.loads(cv_path.read_text(encoding="utf-8"))["summary"] == "Tailored"
+    cv_paths = sorted((output_dir / "cvs").glob("CustomCV_Acme_Engineer_*.json"))
+    assert len(cv_paths) == 2
+    assert all(json.loads(path.read_text(encoding="utf-8"))["summary"] == "Tailored" for path in cv_paths)
     assert not mock_render.called
 
 

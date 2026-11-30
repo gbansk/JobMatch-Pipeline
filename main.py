@@ -10,6 +10,7 @@ Full JobMatch Pipeline:
 import argparse
 from datetime import datetime, timezone
 import glob
+import hashlib
 import json
 import os
 import sys
@@ -77,6 +78,14 @@ def load_profiles(profiles_dir: str = "profiles") -> list[dict]:
         raise FileNotFoundError(f"No profile JSON files found in directory: '{profiles_dir}'")
         
     return profiles
+
+
+def _artifact_job_token(job_id: str) -> str:
+    """Create a filesystem-safe token that remains unique for each job ID."""
+    raw_job_id = str(job_id)
+    safe_prefix = "".join(char for char in raw_job_id if char.isalnum())[:32] or "job"
+    digest = hashlib.sha256(raw_job_id.encode("utf-8")).hexdigest()[:10]
+    return f"{safe_prefix}-{digest}"
 
 
 def run_linkedin_scraper(
@@ -243,7 +252,10 @@ def run_pipeline(
                 )
                 cv_dir = os.path.join(output_dir, "cvs")
                 os.makedirs(cv_dir, exist_ok=True)
-                cv_basename = f"CustomCV_{safe_company}_{safe_title}.json"
+                cv_basename = (
+                    f"CustomCV_{safe_company}_{safe_title}_"
+                    f"{_artifact_job_token(job_db_id)}.json"
+                )
                 cv_path = os.path.join(cv_dir, cv_basename)
                 with open(cv_path, "w", encoding="utf-8") as handle:
                     json.dump(selected_cv, handle, indent=2)

@@ -77,6 +77,18 @@ def test_skill_order_is_limited_to_base_skills_and_preserves_omissions(base_cv):
     assert result["highlighted_skills"] == ["Python"]
 
 
+def test_exact_skill_matches_take_precedence_over_substrings():
+    base_cv = {"skills": ["C++", "C"], "experience": []}
+
+    result = merge_cv_patch(
+        base_cv,
+        {"skills_order": ["C", "C++"], "highlighted_skills": ["C"]},
+    )
+
+    assert result["skills"] == ["C", "C++"]
+    assert result["highlighted_skills"] == ["C"]
+
+
 def test_customise_cv_accepts_fenced_json_and_filters_unknown_fields(base_cv, caplog):
     client = FakeClient('```json\n{"summary":"Tailored","unknown":"x"}\n```')
     with caplog.at_level(logging.WARNING):

@@ -45,10 +45,11 @@ def _matching_base_skill(candidate: str, base_skills: list[str]) -> str | None:
     if not normalized:
         return None
     for base_skill in base_skills:
+        if normalized == base_skill.strip().casefold():
+            return base_skill
+    for base_skill in base_skills:
         base_normalized = base_skill.strip().casefold()
-        if normalized == base_normalized or re.search(
-            rf"(?<!\w){re.escape(normalized)}(?!\w)", base_normalized
-        ):
+        if re.search(rf"(?<!\w){re.escape(normalized)}(?!\w)", base_normalized):
             return base_skill
     return None
 

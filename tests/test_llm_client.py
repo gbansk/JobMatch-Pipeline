@@ -91,3 +91,17 @@ def test_connection_and_invalid_provider_response():
     session.post.return_value = response(payload={"unexpected": True})
     with pytest.raises(LLMResponseError):
         client.generate("p")
+
+
+def test_interrupted_response_retries_and_recovers():
+    session = Mock()
+    session.post.side_effect = [
+        requests.exceptions.ChunkedEncodingError("connection interrupted"),
+        response(payload={"message": {"content": "ok"}}),
+    ]
+    client = OllamaClient(
+        "model", session=session, max_retries=1, sleep=lambda _: None, random_fn=lambda: 0
+    )
+
+    assert client.generate("p") == "ok"
+    assert session.post.call_count == 2
