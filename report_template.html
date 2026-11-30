@@ -102,7 +102,7 @@
         document.querySelectorAll(".customise-btn").forEach(function (button) {
             button.addEventListener("click", async function () {
                 const jobId = button.dataset.jobId;
-                const status = document.querySelector("[data-status-for='" + jobId + "']");
+                const status = button.nextElementSibling;
                 button.disabled = true;
                 status.textContent = "Generating...";
                 try {
