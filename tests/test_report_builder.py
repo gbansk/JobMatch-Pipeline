@@ -1,4 +1,5 @@
 import json
+import stat
 import pytest
 from pathlib import Path
 from unittest.mock import patch
@@ -110,6 +111,7 @@ def test_generate_html_report_success(tmp_path, sample_report_data, sample_html_
     )
 
     assert output_html.exists()
+    assert stat.S_IMODE(output_html.stat().st_mode) == 0o600
     content = output_html.read_text(encoding="utf-8")
 
     # Assert basic metadata content rendered correctly

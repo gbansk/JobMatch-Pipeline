@@ -100,6 +100,10 @@ class PipelineConfig:
                     DEFAULT_OLLAMA_MODEL,
                 )
                 provider, model = "ollama", DEFAULT_OLLAMA_MODEL
+            if provider == "gemini" and stage == "cv_customise" and enabled:
+                LOGGER.warning(
+                    "CV customisation is configured to send CV and job data to Gemini."
+                )
             stages[stage] = StageConfig(provider, model, min_score, enabled)
         try:
             max_job_chars = int(raw.get("max_job_chars", 12000))

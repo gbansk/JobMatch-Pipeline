@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from cv_customise import customise_cv
 from db import get_job
+from file_security import write_private_json
 from llm_client import create_client
 from main import _artifact_job_token, load_profiles
 from pipeline_config import PipelineConfig, configured_gemini_key
@@ -82,15 +83,13 @@ class JobMatchWebService:
             f"CustomCV_{safe_company}_{safe_title}_"
             f"{_artifact_job_token(job_id)}.json"
         )
-        with (cv_dir / filename).open("w", encoding="utf-8") as handle:
-            json.dump(customised, handle, indent=2)
+        write_private_json(cv_dir / filename, customised)
         data = self.report_data()
         for item in data.get("jobs", []):
             if str(item.get("job_id")) == str(job_id):
                 item["cv_filename"] = f"cvs/{filename}"
         report_path = self.output_dir / "report_data.json"
-        with report_path.open("w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=2)
+        write_private_json(report_path, data)
         generate_html_report(
             data_path=str(report_path),
             template_path="report_template.html",

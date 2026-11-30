@@ -26,6 +26,7 @@ from db import (
 )
 from evaluator import evaluate_job
 from cover_letter import render_latex_cover_letter
+from file_security import write_private_json
 from cv_customise import customise_cv
 from llm_client import LLMError, create_client, parse_json_response, sanitize_job_text
 from pipeline_config import (
@@ -266,8 +267,7 @@ def run_pipeline(
                     f"{_artifact_job_token(job_db_id)}.json"
                 )
                 cv_path = os.path.join(cv_dir, cv_basename)
-                with open(cv_path, "w", encoding="utf-8") as handle:
-                    json.dump(selected_cv, handle, indent=2)
+                write_private_json(cv_path, selected_cv)
                 cv_filename = os.path.join("cvs", cv_basename)
             except (LLMError, TypeError, ValueError, OSError) as error:
                 print(f"⚠️ CV customisation failed; using base CV: {error}")
@@ -331,8 +331,7 @@ def run_pipeline(
         html_out_path = os.path.join(output_dir, "match_report.html")
 
         # Save report_data.json
-        with open(json_out_path, "w", encoding="utf-8") as f:
-            json.dump(report_data, f, indent=2)
+        write_private_json(json_out_path, report_data)
 
         # Generate Jinja2 rendered HTML report
         generate_html_report(

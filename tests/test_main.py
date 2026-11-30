@@ -1,5 +1,6 @@
 import json
 import os
+import stat
 import sys
 from unittest.mock import MagicMock, patch
 import pandas as pd
@@ -384,6 +385,8 @@ def test_cv_customisation_runs_on_its_own_gate_and_persists_output(
     cv_paths = sorted((output_dir / "cvs").glob("CustomCV_Acme_Engineer_*.json"))
     assert len(cv_paths) == 2
     assert all(json.loads(path.read_text(encoding="utf-8"))["summary"] == "Tailored" for path in cv_paths)
+    assert all(stat.S_IMODE(path.stat().st_mode) == 0o600 for path in cv_paths)
+    assert stat.S_IMODE((output_dir / "report_data.json").stat().st_mode) == 0o600
     assert not mock_render.called
 
 

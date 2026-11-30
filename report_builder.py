@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
+from file_security import restrict_file_permissions
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -49,6 +50,7 @@ def generate_html_report(data_path="output/report_data.json",
     # Write output HTML
     with open(abs_output_path, "w", encoding="utf-8") as f:
         f.write(rendered_html)
+    restrict_file_permissions(abs_output_path)
 
 if __name__ == "__main__":
     generate_html_report()

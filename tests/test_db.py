@@ -1,4 +1,5 @@
 import sqlite3
+import stat
 from datetime import datetime, timedelta
 import pytest
 import db
@@ -21,6 +22,7 @@ def test_init_db_creates_table(mock_db):
     table = cursor.fetchone()
     conn.close()
     assert table is not None
+    assert stat.S_IMODE(mock_db.stat().st_mode) == 0o600
 
 
 @pytest.mark.parametrize(

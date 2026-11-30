@@ -38,6 +38,17 @@ def test_gemini_with_key_is_retained():
     assert config.stages["evaluate"].provider == "gemini"
 
 
+def test_enabled_gemini_cv_customisation_warns_about_external_data(caplog):
+    with caplog.at_level(logging.WARNING):
+        config = PipelineConfig.from_mapping(
+            {"cv_customise": {"provider": "gemini", "enabled": True}},
+            gemini_api_key="test-key",
+        )
+
+    assert config.stages["cv_customise"].provider == "gemini"
+    assert "send CV and job data to Gemini" in caplog.text
+
+
 def test_gemini_uses_gemini_default_model():
     config = PipelineConfig.from_mapping(
         {"evaluate": {"provider": "gemini"}}, gemini_api_key="secret"

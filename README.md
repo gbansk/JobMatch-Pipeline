@@ -56,6 +56,8 @@ For slower CPUs and Intel Macs, a practical hybrid is local Ollama for `evaluate
 
 Never commit `.env` files or API keys. The free tier has per-minute RPM/TPM and daily RPD limits rather than billing charges; exceeding them returns HTTP 429 and the client retries transient failures with backoff. Google may use free-tier prompts and responses to improve products, so omit sensitive personal details such as a street address or phone number from CV data sent to Gemini, or keep those stages on local Ollama.
 
+CV customisation defaults to local Ollama. If `cv_customise` is explicitly configured with `provider: "gemini"` and enabled, the application logs a warning that CV and job data will be sent to Gemini. Generated CVs, reports, cover letters, and the local job database are written with owner-only permissions where supported by the operating system.
+
 ### 4. Intelligent Storage & Deduplication (`db.py`)
 * **Canonical Title/Company Hashing**: Employs normalized MD5 hashing on company names and titles (e.g., equating "Senior Go Developer" with "Sr Go Developer") to filter out re-posted or duplicate roles across configurable lookback windows.
 * **State-Driven Queue Management**: Explicit state tracking (`pending`, `matched`, `skipped_low_score`, `error`) allows you to adjust evaluation criteria or prompts and re-run analysis on existing database entries without re-scraping target platforms.

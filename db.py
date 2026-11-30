@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 import sqlite3
 from datetime import datetime, timedelta
@@ -30,6 +31,8 @@ def init_db():
     )
     conn.commit()
     conn.close()
+    if os.path.exists(DB_NAME):
+        os.chmod(DB_NAME, 0o600)
 
 
 def generate_canonical_hash(company: str, title: str) -> str:
