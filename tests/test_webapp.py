@@ -80,8 +80,9 @@ def test_web_app_lists_jobs_and_customises_selected_job(
     response = client.post("/api/jobs/job-500/customise", json={})
     assert response.status_code == 200
     assert response.json()["status"] == "completed"
-    assert (output_dir / "cvs" / "CustomCV_Acme_Engineer.json").exists()
-    assert "cvs/CustomCV_Acme_Engineer.json" in json.loads(
+    cv_files = list((output_dir / "cvs").glob("CustomCV_Acme_Engineer_*.json"))
+    assert len(cv_files) == 1
+    assert f"cvs/{cv_files[0].name}" == json.loads(
         (output_dir / "report_data.json").read_text(encoding="utf-8")
     )["jobs"][0]["cv_filename"]
 
