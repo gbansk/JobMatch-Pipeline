@@ -2,6 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Job Match Evaluation Digest</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 30px; background: #f4f6f8; color: #333; }
@@ -29,6 +30,9 @@
         .apply-btn:hover { background-color: #004182; }
         .pdf-link { font-size: 0.85em; font-weight: 600; color: #28a745; text-decoration: none; }
         .pdf-link:hover { text-decoration: underline; }
+        .customise-btn { border: 0; background: #6f42c1; color: #fff; padding: 6px 14px; font-size: 0.85em; font-weight: 600; border-radius: 16px; cursor: pointer; }
+        .customise-btn:disabled { opacity: 0.6; cursor: wait; }
+        .customise-status { font-size: 0.85em; margin-left: 8px; }
     </style>
 </head>
 <body>
@@ -84,10 +88,46 @@
                 {% if not job.pdf_filename and not job.cv_filename %}
                 <span></span>
                 {% endif %}
+                {% if job.job_id %}
+                <span>
+                    <button class="customise-btn" data-job-id="{{ job.job_id }}">Customise CV</button>
+                    <span class="customise-status" data-status-for="{{ job.job_id }}"></span>
+                </span>
+                {% endif %}
                 <a class="apply-btn" href="{{ job.job_url }}" target="_blank">View & Apply on LinkedIn ↗</a>
             </div>
         </div>
         {% endfor %}
     </div>
+    <script>
+        document.querySelectorAll(".customise-btn").forEach(function (button) {
+            button.addEventListener("click", async function () {
+                const jobId = button.dataset.jobId;
+                const status = button.nextElementSibling;
+                button.disabled = true;
+                status.textContent = "Generating...";
+                try {
+                    const response = await fetch("/api/jobs/" + encodeURIComponent(jobId) + "/customise", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-JobMatch-CSRF": document.querySelector('meta[name="csrf-token"]').content
+                        },
+                        body: JSON.stringify({})
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.detail || "Customisation failed");
+                    const link = document.createElement("a");
+                    link.href = result.cv_filename;
+                    link.textContent = "Download CV";
+                    status.replaceChildren(link);
+                    button.textContent = "Customised";
+                } catch (error) {
+                    status.textContent = error.message;
+                    button.disabled = false;
+                }
+            });
+        });
+    </script>
 </body>
 </html>

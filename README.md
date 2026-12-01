@@ -56,6 +56,8 @@ For slower CPUs and Intel Macs, a practical hybrid is local Ollama for `evaluate
 
 Never commit `.env` files or API keys. The free tier has per-minute RPM/TPM and daily RPD limits rather than billing charges; exceeding them returns HTTP 429 and the client retries transient failures with backoff. Google may use free-tier prompts and responses to improve products, so omit sensitive personal details such as a street address or phone number from CV data sent to Gemini, or keep those stages on local Ollama.
 
+CV customisation defaults to local Ollama. If `cv_customise` is explicitly configured with `provider: "gemini"` and enabled, the application logs a warning that CV and job data will be sent to Gemini. Generated CVs, reports, cover letters, and the local job database are written with owner-only permissions where supported by the operating system.
+
 ### 4. Intelligent Storage & Deduplication (`db.py`)
 * **Canonical Title/Company Hashing**: Employs normalized MD5 hashing on company names and titles (e.g., equating "Senior Go Developer" with "Sr Go Developer") to filter out re-posted or duplicate roles across configurable lookback windows.
 * **State-Driven Queue Management**: Explicit state tracking (`pending`, `matched`, `skipped_low_score`, `error`) allows you to adjust evaluation criteria or prompts and re-run analysis on existing database entries without re-scraping target platforms.
@@ -259,9 +261,26 @@ Scrape LinkedIn for target roles, evaluate matches with Ollama, generate cover l
   python main.py -s "Software Engineer" -l "Melbourne, Australia" -n 15
   ```
 
+`python3 main.py` (or `python3 main.py run`) is the default, non-interactive workflow. CV customisation is opt-in and is not run for every matched role.
+
+### 2. Optional Web Mode for Explicit CV Customisation
+Start the local FastAPI interface when you want to customise a specific job from the generated report:
+
+```bash
+python3 main.py serve
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000), choose a job, and click **Customise CV**. The server writes the selected CV to `output/cvs/` and refreshes the report. It does not customise jobs automatically. Use `--profiles`, `--outdir`, `--config`, `--host`, and `--port` to override defaults, for example:
+
+```bash
+python3 main.py serve --outdir output --port 8000
+```
+
+Web mode is intended for local use only: it has no authentication and may expose report contents to anyone who can reach the bound host. Keep it bound to `127.0.0.1` unless you have added suitable network controls.
+
 ---
 
-### 2. Command Line Arguments & Switches
+### 3. Command Line Arguments & Switches
 
 | Argument | Short | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -290,7 +309,7 @@ python3 main.py --since-last --count 50
 
 ---
 
-### 3. Running Without Scraping
+### 4. Running Without Scraping
 To process pending jobs already saved in `jobs.db` without calling the LinkedIn scraper:
 
 * **Linux / macOS**:

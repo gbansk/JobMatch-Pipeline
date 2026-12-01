@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 import sqlite3
 from datetime import datetime, timedelta
@@ -30,6 +31,8 @@ def init_db():
     )
     conn.commit()
     conn.close()
+    if os.path.exists(DB_NAME):
+        os.chmod(DB_NAME, 0o600)
 
 
 def generate_canonical_hash(company: str, title: str) -> str:
@@ -134,6 +137,25 @@ def get_unprocessed_jobs() -> list[dict]:
     conn.close()
 
     return [dict(row) for row in rows]
+
+
+def get_job(job_id: str) -> dict | None:
+    """Fetch one job, including its description, for interactive actions."""
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT job_id AS id, company, title, location, raw_url,
+               summary AS description, match_score, verdict
+        FROM job_listings
+        WHERE job_id = ?
+        """,
+        (job_id,),
+    )
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row is not None else None
 
 
 def update_job_status(job_id: str, status: str, score: float = None):

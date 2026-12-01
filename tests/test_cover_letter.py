@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import re
 import json
+import stat
 
 from cover_letter import (
     escape_latex_chars,
@@ -103,6 +104,8 @@ def test_render_latex_cover_letter_success_and_cleanup(mock_run, sample_cv, late
 
     # Assert rendering succeeded and artifacts were cleaned up
     assert success is True
+    assert stat.S_IMODE(os.stat(output_tex).st_mode) == 0o600
+    assert stat.S_IMODE(os.stat(output_pdf).st_mode) == 0o600
     assert not os.path.exists(aux_file)
     assert not os.path.exists(log_file)
     assert not os.path.exists(out_file)
@@ -117,6 +120,7 @@ def test_render_latex_cover_letter_pdflatex_missing(mock_run, sample_cv, latex_t
     # TeX file is generated cleanly even if pdflatex is not installed locally
     assert success is False
     assert os.path.exists(output_tex)
+    assert stat.S_IMODE(os.stat(output_tex).st_mode) == 0o600
 
 
 # Use the production extract_cover_letter_body imported above.

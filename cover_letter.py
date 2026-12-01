@@ -11,6 +11,8 @@ import re
 import subprocess
 from datetime import datetime
 
+from file_security import restrict_file_permissions
+
 
 def escape_latex_chars(text: str) -> str:
     """Escapes special LaTeX characters in dynamic text bodies."""
@@ -170,6 +172,7 @@ def render_latex_cover_letter(
 
     with open(output_tex, "w", encoding="utf-8") as f:
         f.write(filled)
+    restrict_file_permissions(output_tex)
 
     expected_pdf = os.path.splitext(output_tex)[0] + ".pdf"
     pdf_compiled = False
@@ -185,6 +188,8 @@ def render_latex_cover_letter(
         pdf_compiled = False
     finally:
         cleanup_build_artifacts(output_tex)
+        if os.path.exists(expected_pdf):
+            restrict_file_permissions(expected_pdf)
 
     return pdf_compiled
 
