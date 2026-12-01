@@ -13,6 +13,8 @@ to address any issue found; do not broaden scope or alter unrelated work.
 - Restate the feature's observable acceptance criteria from the request.
 - Inspect the changed code and affected call paths.
 - Verify normal, boundary, and failure behavior.
+- Verify every accepted configuration flag is honored by all affected call paths,
+  or rejected explicitly when unsupported; do not allow silently ignored settings.
 - Ensure errors are explicit, actionable, and consistent with existing project
   patterns.
 
@@ -57,6 +59,17 @@ When a feature processes an incremental time window:
   durations.
 - Add boundary tests for scheduling drift and time-zone transitions.
 
+When a feature writes or updates shared artifacts:
+
+- Resolve relative paths once at the application boundary and pass consistent
+  absolute paths to all readers and writers.
+- Use owner-only permissions for locally stored personal or secret data where
+  supported by the platform.
+- Serialize writes to shared documents or records when concurrent requests can
+  otherwise lose updates.
+- Test simultaneous updates, interrupted writes, stale readers, and permission
+  preservation when replacing existing files.
+
 ## Security and operational checks
 
 - Validate untrusted input at system boundaries.
@@ -64,8 +77,20 @@ When a feature processes an incremental time window:
   details in logs or errors.
 - Verify authorization is enforced wherever the feature reads or changes
   protected data.
+- Treat localhost web applications as browser-accessible services, not as an
+  automatic security boundary: check cross-origin mutation requests, CSRF
+  protection, request origins, and browser-driven access to sensitive endpoints.
+- Escape untrusted values in rendered HTML and restrict generated link or redirect
+  schemes to safe protocols; include scraped text and model output in the
+  untrusted-input review.
+- For optional external providers, verify that sensitive-data transmission is
+  explicit, correctly gated by enablement settings, clearly warned at runtime,
+  and covered by tests for both enabled and disabled configurations.
 - Consider performance for expected data volume and failure recovery for
   external I/O.
+- Map typed provider, parsing, and storage failures to the API or CLI's expected
+  error format; test that failures do not become misleading plain-text responses
+  or abort unrelated work.
 - Update migrations, configuration examples, documentation, and release notes
   only when the feature requires them.
 
@@ -73,6 +98,11 @@ When a feature processes an incremental time window:
 
 - Inspect the diff for accidental edits, dead code, debugging output, and
   generated artifacts.
+- Review adversarial cases separately from ordinary functional coverage,
+  including malformed external data, hostile HTML/URLs, cross-origin requests,
+  concurrent operations, partial writes, path mismatches, and duplicate inputs.
+- Treat branch coverage as evidence of exercised control flow, not proof of
+  security, concurrency, persistence, or integration correctness.
 - Do not revert or modify unrelated existing work in a dirty worktree.
 - Report changed files, behavior verified, commands run and results, and any
   remaining risk or follow-up.
