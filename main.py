@@ -176,10 +176,12 @@ def run_pipeline(
         {"evaluate": {"model": model}, "cover_letter": {"model": model}, "cv_customise": {"model": model}}
     )
     active_stages = ("evaluate", "cover_letter") + (
-        ("cv_customise",)
-        if not legacy_mode and config.stages["cv_customise"].enabled
-        else ()
+        ("cv_customise",) if not legacy_mode and config.stages["cv_customise"].enabled else ()
     )
+    if not legacy_mode and not config.stages["cover_letter"].enabled:
+        active_stages = ("evaluate",) + (
+            ("cv_customise",) if config.stages["cv_customise"].enabled else ()
+        )
     clients = {} if legacy_mode else {
         stage: create_client(
             config.stages[stage],
@@ -275,7 +277,11 @@ def run_pipeline(
         pdf_filename = ""
         if best_score >= min_score:
             status = "matched"
-            if not legacy_mode and should_run_stage("cover_letter", best_score, config):
+            if (
+                not legacy_mode
+                and config.stages["cover_letter"].enabled
+                and should_run_stage("cover_letter", best_score, config)
+            ):
                 try:
                     cover_prompt = (
                         "Return ONLY a JSON object with key cover_letter_body. "

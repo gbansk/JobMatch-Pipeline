@@ -2,6 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Job Match Evaluation Digest</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 30px; background: #f4f6f8; color: #333; }
@@ -108,12 +109,18 @@
                 try {
                     const response = await fetch("/api/jobs/" + encodeURIComponent(jobId) + "/customise", {
                         method: "POST",
-                        headers: {"Content-Type": "application/json"},
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-JobMatch-CSRF": document.querySelector('meta[name="csrf-token"]').content
+                        },
                         body: JSON.stringify({})
                     });
                     const result = await response.json();
                     if (!response.ok) throw new Error(result.detail || "Customisation failed");
-                    status.innerHTML = '<a href="' + result.cv_filename + '">Download CV</a>';
+                    const link = document.createElement("a");
+                    link.href = result.cv_filename;
+                    link.textContent = "Download CV";
+                    status.replaceChildren(link);
                     button.textContent = "Customised";
                 } catch (error) {
                     status.textContent = error.message;

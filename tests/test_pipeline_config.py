@@ -61,6 +61,11 @@ def test_invalid_provider_fails_fast():
         PipelineConfig.from_mapping({"evaluate": {"provider": "openai"}})
 
 
+def test_evaluate_stage_cannot_be_disabled():
+    with pytest.raises(ConfigurationError, match="evaluate stage cannot be disabled"):
+        PipelineConfig.from_mapping({"evaluate": {"enabled": False}})
+
+
 def test_config_file_and_invalid_values(tmp_path):
     path = tmp_path / "pipeline.json"
     path.write_text(json.dumps({"max_job_chars": 50, "cover_letter": {"min_score": 70}}))

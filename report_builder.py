@@ -1,13 +1,30 @@
 import json
 from pathlib import Path
-from jinja2 import Environment, FileSystemLoader
+from urllib.parse import urlparse
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from file_security import restrict_file_permissions
 
 BASE_DIR = Path(__file__).resolve().parent
 
-def generate_html_report(data_path="output/report_data.json", 
-                         template_path="report_template.html", 
-                         output_path="output/match_report.html"):
+
+def _safe_url(value: object) -> str:
+    if not isinstance(value, str) or not value:
+        return "#"
+    parsed = urlparse(value)
+    if parsed.scheme in {"http", "https"} and parsed.netloc:
+        return value
+    if not parsed.scheme and not value.startswith("//") and not value.startswith("../"):
+        return value
+    return "#"
+
+
+def generate_html_report(
+    data_path="output/report_data.json",
+    template_path="report_template.html",
+    output_path="output/match_report.html",
+    context: dict | None = None,
+):
     
     # Resolve paths relative to BASE_DIR if they are relative
     abs_data_path = Path(data_path) if Path(data_path).is_absolute() else BASE_DIR / data_path
@@ -38,14 +55,20 @@ def generate_html_report(data_path="output/report_data.json",
             item["pdf_filename"] = formatted_path
             item["cover_letter_pdf"] = formatted_path
             item["pdf_path"] = formatted_path
+        for field in ("job_url", "pdf_filename", "cv_filename"):
+            if field in item:
+                item[field] = _safe_url(item[field])
 
     # Configure Jinja2 loader to search in template's parent directory
     template_dir = abs_template_path.parent
     template_name = abs_template_path.name
 
-    env = Environment(loader=FileSystemLoader(template_dir))
+    env = Environment(
+        loader=FileSystemLoader(template_dir),
+        autoescape=select_autoescape(["html", "xml"]),
+    )
     template = env.get_template(template_name)
-    rendered_html = template.render(**data)
+    rendered_html = template.render(**data, **(context or {}))
 
     # Write output HTML
     with open(abs_output_path, "w", encoding="utf-8") as f:

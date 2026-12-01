@@ -93,6 +93,8 @@ class PipelineConfig:
             enabled = values.get("enabled", stage != "cv_customise")
             if not isinstance(enabled, bool):
                 raise ConfigurationError(f"enabled for stage '{stage}' must be boolean")
+            if stage == "evaluate" and not enabled:
+                raise ConfigurationError("The evaluate stage cannot be disabled")
             if provider == "gemini" and not api_key.strip():
                 LOGGER.warning(
                     "GEMINI_API_KEY is missing; stage '%s' is falling back to Ollama (%s).",

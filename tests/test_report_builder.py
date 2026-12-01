@@ -230,3 +230,35 @@ def test_generate_html_report_normalizes_pdf_path(tmp_path):
     # Verify the href contains the 'pdfs/' prefix
     expected_href = 'href="pdfs/CoverLetter_TestCorp_SoftwareEngineer.pdf"'
     assert expected_href in html_content, f"Expected '{expected_href}' to be present in rendered HTML."
+
+
+def test_report_escapes_html_and_rejects_unsafe_urls(
+    tmp_path, sample_html_template
+):
+    data_file = tmp_path / "report_data.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "jobs": [
+                    {
+                        "score": 90,
+                        "title": "<script>alert(1)</script>",
+                        "job_url": "javascript:alert(1)",
+                        "pdf_filename": "",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    output_file = tmp_path / "report.html"
+
+    generate_html_report(
+        data_path=str(data_file),
+        template_path=str(sample_html_template),
+        output_path=str(output_file),
+    )
+
+    content = output_file.read_text(encoding="utf-8")
+    assert "<script>alert(1)</script>" not in content
+    assert 'href="#"' in content
